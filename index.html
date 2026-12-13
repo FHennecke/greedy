@@ -163,6 +163,15 @@
   pre.code .kw { color: #7a1fa2; font-weight: 700; }
   pre.code .ty { color: #1d5f9e; }
   pre.code .cm { color: #5a8a5a; font-style: italic; }
+  pre.code.pseudo { background: #f3f7fc; padding: 10px 16px; }
+  table.zuord td { text-align: left; padding: 4px 8px; }
+  table.zuord td:first-child { font-family: "Courier New", Courier, monospace; font-weight: 700; }
+  table.zuord select { font: inherit; padding: 2px 4px; }
+  table.zuord td.mark { font-weight: 700; min-width: 1.5em; }
+  table.zuord td.mark.ok { color: var(--ok); }
+  table.zuord td.mark.bad { color: var(--bad); }
+  .mc { margin: 8px 0 2px; }
+  .mc label { margin: 0 12px 0 6px; white-space: nowrap; }
   code { font-family: "Courier New", Courier, monospace; background: #eef1f4; padding: 0 3px; border-radius: 3px; }
   .log { font-size: 0.88rem; color: var(--muted); max-height: 180px; overflow-y: auto; margin: 6px 0 0; padding-left: 18px; }
 </style>
@@ -385,7 +394,7 @@
     <div><b>Ja.</b> Nimm einen besten Plan und plane zuerst alle Klausuren von Tag 1 ein, dann alle von Tag 2 usw.
     Dann bekommt keine Klausur einen späteren Tag als im besten Plan.
     <b>Aber:</b> Um diese Reihenfolge zu kennen, muss man den besten Plan schon haben.
-    Und alle Reihenfolgen durchzuprobieren dauert viel zu lange (siehe Reiter 3, Aufgabe 3).</div>
+    Und alle Reihenfolgen durchzuprobieren dauert viel zu lange (siehe Reiter 3, Aufgabe 4).</div>
   </details>
   </div>
 </section>
@@ -394,10 +403,21 @@
 <section class="tab" id="t3">
   <h2>Blick in den Code</h2>
   <p>So könnte der Greedy-Planer aus Reiter 2 in Java aussehen. Die Klausuren sind von 0 bis n−1 nummeriert.
-  <code>konflikt[i][j]</code> ist <code>true</code>, wenn Klausur i und Klausur j verbunden sind
-  (Adjazenzmatrix). <code>reihenfolge</code> enthält die Nummern der Klausuren in der Reihenfolge, in der sie
+  <code>konflikt[i][j]</code> ist <code>true</code>, wenn Klausur i und Klausur j verbunden sind,
+  also mindestens eine Person beide Klausuren schreibt (Adjazenzmatrix). <code>reihenfolge</code> enthält die Nummern der Klausuren in der Reihenfolge, in der sie
   eingeplant werden.</p>
 
+  <p style="margin-bottom:4px"><b>Zuerst als Pseudocode</b> – das ist genau die Regel des Greedy-Planers aus Reiter 2:</p>
+  <pre class="code pseudo">A  für jede Klausur k in der gewählten Reihenfolge:
+B      beginne mit Tag t = 1
+C      solange Tag t für Klausur k blockiert ist:
+D          nimm den nächsten Tag
+E      lege Klausur k auf Tag t
+
+F  Tag t ist für Klausur k blockiert, wenn an Tag t schon eine Klausur liegt,
+   die jemand zusammen mit Klausur k schreibt.</pre>
+
+  <p style="margin-bottom:4px"><b>Derselbe Algorithmus in Java:</b></p>
   <pre class="code" id="javaCode"></pre>
 
   <details>
@@ -405,26 +425,46 @@
     <div id="matrixBox" style="background:#fff"></div>
   </details>
 
-  <div class="task">
-    <b class="nr">Aufgabe 1</b> · In welchen Zeilen steckt die „gierige“ Entscheidung? Woran erkennst du im Code,
-    dass ein vergebener Tag nie wieder geändert wird?
+  <div class="task" data-noanswer>
+    <b class="nr">Aufgabe 1</b> · Welche Zeile im Java-Code gehört zu welchem Schritt des Pseudocodes?
+    Wähle für jeden Schritt eine Zeile aus und klicke dann auf „Prüfen“.
+    <table class="zuord" id="zuordTab"></table>
+    <div class="row"><button class="btn" id="zuordCheck">Prüfen</button></div>
+    <p class="msg" id="zuordMsg"></p>
   </div>
   <details class="loesung"><summary>Lösung zu Aufgabe 1</summary>
+    <div>A → Zeile 4 · B → Zeile 6 · C → Zeile 7 · D → Zeile 8 · E → Zeile 10 · F → Zeile 17.<br>
+    Zeile 16 gehört auch zu F: Sie geht alle Klausuren j durch, damit Zeile 17 jede einzelne prüfen kann.</div>
+  </details>
+  <div class="task">
+    <b class="nr">Aufgabe 2</b> · In welchen Zeilen steckt die „gierige“ Entscheidung? Woran erkennst du im Code,
+    dass ein vergebener Tag nie wieder geändert wird?
+  </div>
+  <details class="loesung"><summary>Lösung zu Aufgabe 2</summary>
     <div><b>Zeilen 6 bis 10:</b> t beginnt bei 1 und wird nur so weit erhöht, bis ein freier Tag gefunden ist.
     Jede Klausur bekommt also den <b>frühesten</b> freien Tag, ohne an spätere Klausuren zu denken.
     Nur Zeile 10 schreibt in <code>tag[k]</code>, und zwar für jedes k genau einmal. Die for-Schleife geht nur
     vorwärts, später wird kein Eintrag mehr geändert.</div>
   </details>
   <div class="task">
-    <b class="nr">Aufgabe 2</b> · <b>Laufzeit:</b> Bei n Klausuren — wie oft wird die Bedingung in Zeile 17
-    höchstens ausgewertet? Wächst das ungefähr wie n, n² oder n³?
+    <b class="nr">Aufgabe 3</b> · <b>Laufzeit:</b> Bei n Klausuren — wie oft wird die Bedingung in Zeile 17
+    höchstens ausgewertet?
+    <div class="mc">
+      a) Kreuze an:
+      <label><input type="radio" class="fzr" name="t3-lz" value="n"> ungefähr n</label>
+      <label><input type="radio" class="fzr" name="t3-lz" value="n2"> ungefähr n²</label>
+      <label><input type="radio" class="fzr" name="t3-lz" value="n3"> ungefähr n³</label>
+      <button class="btn" id="lzCheck">Prüfen</button>
+    </div>
+    <p class="msg" id="lzMsg"></p>
+    b) Begründe deine Wahl mit den Schleifen im Code.
   </div>
   <details>
-    <summary>Tipp zu Aufgabe 2</summary>
+    <summary>Tipp zu Aufgabe 3 b)</summary>
     <div>Wie oft läuft die for-Schleife in Zeile 4? Wie viele Tage <code>t</code> probiert die while-Schleife
     höchstens aus? Wie oft läuft die Schleife in Zeile 16?</div>
   </details>
-  <details class="loesung"><summary>Lösung zu Aufgabe 2</summary>
+  <details class="loesung"><summary>Lösung zu Aufgabe 3</summary>
     <div>Man zählt von außen nach innen, wie oft jede Schleife höchstens läuft, und multipliziert:
     <ol>
       <li><b>for-Schleife in Zeile 4:</b> einmal für jede Klausur, also <b>n</b>-mal.</li>
@@ -439,13 +479,13 @@
     weniger, weil kaum eine Klausur so viele Tage ausprobieren muss.</div>
   </details>
   <div class="task">
-    <b class="nr">Aufgabe 3</b> · Statt Greedy könnte man einfach <b>alle Reihenfolgen</b> durchprobieren und
+    <b class="nr">Aufgabe 4</b> · Statt Greedy könnte man einfach <b>alle Reihenfolgen</b> durchprobieren und
     die beste nehmen. Bei n Klausuren gibt es n! Reihenfolgen. Wie lange bräuchte ein Rechner für
     <b>20 Klausuren</b>, wenn er 1 Million Reihenfolgen pro Sekunde schafft?
   </div>
-  <details class="loesung"><summary>Lösung zu Aufgabe 3</summary>
+  <details class="loesung"><summary>Lösung zu Aufgabe 4</summary>
     <div>20! ≈ 2,4 · 10<sup>18</sup> Reihenfolgen. Bei 10<sup>6</sup> pro Sekunde sind das ≈ 2,4 · 10<sup>12</sup> Sekunden,
-    also rund <b>77 000 Jahre</b>. Greedy braucht höchstens 8000 Prüfungen (Aufgabe 2) und ist sofort fertig.</div>
+    also rund <b>77 000 Jahre</b>. Greedy braucht höchstens 8000 Prüfungen (Aufgabe 3) und ist sofort fertig.</div>
   </details>
 
   <div class="weiter">
@@ -610,7 +650,7 @@
   <textarea class="long fz" data-key="f-a2"></textarea>
   <div class="task">
     <b class="nr">Aufgabe 3</b> · Greedy-Algorithmen liefern nicht immer das beste Ergebnis. Warum setzt man sie
-    trotzdem ein? Halte den großen Vorteil und den Nachteil fest. Denk an Aufgabe 3 aus Reiter 3.
+    trotzdem ein? Halte den großen Vorteil und den Nachteil fest. Denk an Aufgabe 4 aus Reiter 3.
   </div>
   <textarea class="long fz" data-key="f-a3"></textarea>
 
@@ -969,7 +1009,7 @@ kRender();
     '            return true;                              // dann ist Tag t für k blockiert',
     '        }',
     '    }',
-    '    return false;                                     // kein Nachbar an Tag t, der Tag ist frei',
+    '    return false;                                     // keine verbundene Klausur an Tag t: Tag ist frei',
     '}'
   ];
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -988,6 +1028,62 @@ kRender();
   }).join('\n');
 
   kRenderMatrix();
+
+  // Aufgabe 1: Pseudocode-Schritte den Java-Zeilen zuordnen.
+  // Auswahlfelder tragen class "fz" und werden so mit den Antworten gespeichert.
+  var ZU = [
+    ['A', 'für jede Klausur k in der gewählten Reihenfolge', '4'],
+    ['B', 'beginne mit Tag t = 1', '6'],
+    ['C', 'solange Tag t für Klausur k blockiert ist', '7'],
+    ['D', 'nimm den nächsten Tag', '8'],
+    ['E', 'lege Klausur k auf Tag t', '10'],
+    ['F', 'blockiert: an Tag t liegt schon eine Klausur, die jemand zusammen mit Klausur k schreibt', '17']
+  ];
+  var ZU_OPT = ['4', '6', '7', '8', '10', '12', '16', '17'];
+  var tab = document.getElementById('zuordTab');
+  ZU.forEach(function (z) {
+    var tr = el('tr');
+    tr.appendChild(el('td', null, z[0]));
+    tr.appendChild(el('td', null, z[1]));
+    var td = el('td');
+    var sel = el('select', { class: 'fz', 'data-key': 't3-zu-' + z[0] });
+    sel.appendChild(el('option', { value: '' }, '– Zeile? –'));
+    ZU_OPT.forEach(function (o) { sel.appendChild(el('option', { value: o }, 'Zeile ' + o)); });
+    sel.addEventListener('change', function () { tr.lastChild.className = 'mark'; tr.lastChild.textContent = ''; });
+    td.appendChild(sel);
+    tr.appendChild(td);
+    tr.appendChild(el('td', { class: 'mark' }));
+    tab.appendChild(tr);
+  });
+  document.getElementById('zuordCheck').addEventListener('click', function () {
+    var right = 0, empty = 0;
+    tab.querySelectorAll('tr').forEach(function (tr, i) {
+      var v = tr.querySelector('select').value, mark = tr.lastChild;
+      if (!v) { empty++; mark.className = 'mark'; mark.textContent = ''; return; }
+      var ok = v === ZU[i][2];
+      if (ok) right++;
+      mark.className = 'mark ' + (ok ? 'ok' : 'bad');
+      mark.textContent = ok ? '✓' : '✗';
+    });
+    if (right === ZU.length) setMsg('zuordMsg', 'ok', 'Alles richtig! Damit kennst du den Aufbau des Codes.');
+    else if (empty) setMsg('zuordMsg', 'info', right + ' richtig. Wähle noch für ' + empty + ' Schritt' + (empty > 1 ? 'e' : '') + ' eine Zeile aus.');
+    else setMsg('zuordMsg', 'bad', right + ' von ' + ZU.length + ' richtig. Ändere die rot markierten und prüfe noch einmal.');
+  });
+
+  // Aufgabe 3 a): Laufzeit ankreuzen
+  var LZ = {
+    n:  ['bad', 'Noch nicht. Zeile 17 steht in einer Schleife, und istBelegt wird selbst in Schleifen aufgerufen. Zähle, wie viele Schleifen ineinanderstecken.'],
+    n2: ['bad', 'Fast. Du hast zwei Schleifen gezählt. Schau noch einmal: Wie oft wird istBelegt für eine einzige Klausur höchstens aufgerufen?'],
+    n3: ['ok',  'Richtig! Begründe jetzt in b), warum es n³ ist. Der Tipp hilft dir dabei.']
+  };
+  document.getElementById('lzCheck').addEventListener('click', function () {
+    var r = document.querySelector('input[name=t3-lz]:checked');
+    if (!r) { setMsg('lzMsg', 'info', 'Kreuze zuerst eine Antwort an.'); return; }
+    setMsg('lzMsg', LZ[r.value][0], LZ[r.value][1]);
+  });
+  document.querySelectorAll('input[name=t3-lz]').forEach(function (r) {
+    r.addEventListener('change', function () { setMsg('lzMsg', '', ''); });
+  });
 })();
 function kRenderMatrix() {
   var t = '<table class="matrix"><tr><th></th>';
