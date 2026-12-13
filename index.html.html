@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gierig zum Ziel? – Die Greedy-Strategie</title>
+<style>
+  :root {
+    --text: #1f2933;
+    --muted: #5f6b76;
+    --line: #d5dbe1;
+    --bg: #f6f7f9;
+    --accent: #2f6fab;
+    --ok: #2e7d32;
+    --bad: #c62828;
+    --warn: #b26a00;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.5;
+  }
+  header {
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    padding: 14px 24px 0;
+  }
+  header h1 { margin: 0 0 10px; font-size: 1.45rem; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav button {
+    border: 1px solid var(--line);
+    border-bottom: none;
+    background: var(--bg);
+    padding: 8px 16px;
+    font: inherit;
+    font-size: 0.95rem;
+    cursor: pointer;
+    border-radius: 8px 8px 0 0;
+    color: var(--muted);
+  }
+  nav button.active { background: #fff; color: var(--text); font-weight: 600; position: relative; top: 1px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 20px 24px 60px; }
+  section.tab { display: none; }
+  section.tab.active { display: block; }
+  h2 { font-size: 1.25rem; margin: 8px 0 12px; }
+  h3 { font-size: 1.05rem; margin: 22px 0 8px; }
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin: 14px 0;
+  }
+  .task {
+    border-left: 4px solid var(--accent);
+    background: #fff;
+    padding: 10px 14px;
+    margin: 12px 0;
+    border-radius: 0 8px 8px 0;
+  }
+  .task b.nr { color: var(--accent); }
+  .task.extra { border-left-color: var(--warn); }
+  .task.extra b.nr { color: var(--warn); }
+  details { margin: 8px 0; }
+  details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  details > div { padding: 8px 12px; background: #eef4fa; border-radius: 6px; margin-top: 6px; }
+  details.loesung summary { color: var(--ok); }
+  details.loesung > div { background: #edf7ee; }
+  details.loesung ul, details.loesung ol { margin: 4px 0; padding-left: 20px; }
+  table.fazit textarea { width: 100%; min-width: 150px; min-height: 3.2em; font: inherit; font-size: 0.9rem;
+                         border: 1px solid #c5ccd3; border-radius: 4px; padding: 3px 5px; resize: vertical; }
+  textarea.long { width: 100%; min-height: 6em; font: inherit; border: 1px solid #c5ccd3; border-radius: 6px; padding: 6px; }
+  textarea.antwort { display: block; width: 100%; min-height: 3.6em; font: inherit; font-size: 0.95rem;
+                     border: 1px solid #c5ccd3; border-radius: 6px; padding: 6px 8px; margin: 6px 0 4px; resize: vertical;
+                     background: #fffef7; }
+  .hinweis { font-size: 0.9rem; color: var(--muted); margin: 0 0 6px; }
+  .weiter { margin-top: 34px; padding: 4px 16px 10px; border: 2px dashed #d9a441; border-radius: 12px; background: #fffaf0; }
+  .weiter h3 { margin-top: 10px; color: var(--warn); }
+  .faustregel { border: 2px solid var(--ok); background: #f1f8f2; border-radius: 10px; padding: 10px 14px; margin: 16px 0; }
+  .fazit .wahl label { display: inline-block; margin-right: 10px; cursor: pointer; white-space: nowrap; }
+  .merke {
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 10px 14px;
+    background: #f3f8fd;
+  }
+  button.btn {
+    font: inherit;
+    font-size: 0.92rem;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid #9fb3c8;
+    background: #fff;
+    cursor: pointer;
+  }
+  button.btn:hover { background: #eef4fa; }
+  button.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.btn.primary:hover { background: #255a8c; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+  .msg { min-height: 1.5em; font-weight: 600; }
+  .msg.ok { color: var(--ok); }
+  .msg.bad { color: var(--bad); }
+  .msg.info { color: var(--muted); font-weight: normal; }
+  input[type=number] { width: 70px; font: inherit; padding: 3px 6px; }
+
+  /* Münzen */
+  .coins { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  .coin {
+    width: 58px; height: 58px; border-radius: 50%;
+    border: 3px solid #b08d1a; background: radial-gradient(circle at 35% 35%, #fff3c4, #e2bd45);
+    font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.05;
+  }
+  .coin.small { width: 40px; height: 40px; font-size: 0.75rem; border-width: 2px; }
+  .coin:hover { filter: brightness(1.06); }
+  .coin.taler { border-color: #6d7f8f; background: radial-gradient(circle at 35% 35%, #ffffff, #b7c4cf); }
+  .chosen { display: flex; gap: 6px; flex-wrap: wrap; min-height: 44px; align-items: center;
+            padding: 6px; border: 1px dashed var(--line); border-radius: 8px; }
+
+  /* Graphen */
+  .graph-wrap { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+  @media (max-width: 820px) { .graph-wrap { grid-template-columns: 1fr; } }
+  svg.graph { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  svg.graph .node { cursor: pointer; }
+  svg.graph .node:hover rect, svg.graph .node:hover circle { stroke-width: 3; }
+  svg text { font-family: inherit; pointer-events: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .chip { background: #eef1f4; border-radius: 14px; padding: 2px 10px; font-size: 0.9rem; }
+  .side { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .side h4 { margin: 0 0 6px; font-size: 0.95rem; }
+  .day { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 0.92rem; }
+  .swatch { width: 18px; height: 18px; border-radius: 4px; flex: none; }
+  .big { font-size: 1.6rem; font-weight: 700; }
+  .order { font-size: 0.9rem; color: var(--muted); word-break: break-word; }
+  .modes label { margin-right: 14px; cursor: pointer; }
+
+  /* Tabellen */
+  table { border-collapse: collapse; margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 4px 9px; text-align: center; font-size: 0.92rem; }
+  th { background: #eef1f4; }
+  table.dtab tr.done td { background: #e7f4e8; }
+  table.dtab tr.changed td.dist { background: #fff2cc; }
+  table.dtab td:first-child, table.dtab th:first-child { text-align: left; }
+  table.matrix td { width: 30px; font-family: "Courier New", Courier, monospace; }
+  table.matrix td.one { background: #fde3e3; font-weight: 700; }
+  table.fazit td { text-align: left; height: 2.4em; min-width: 140px; }
+
+  /* Code */
+  pre.code {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 0.92rem;
+    background: #fbfbfb;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 0;
+    overflow-x: auto;
+    margin: 8px 0;
+  }
+  pre.code .ln { display: inline-block; width: 3em; text-align: right; padding-right: 1em; color: #9aa5b1; user-select: none; }
+  pre.code .kw { color: #7a1fa2; font-weight: 700; }
+  pre.code .ty { color: #1d5f9e; }
+  pre.code .cm { color: #5a8a5a; font-style: italic; }
+  code { font-family: "Courier New", Courier, monospace; background: #eef1f4; padding: 0 3px; border-radius: 3px; }
+  .log { font-size: 0.88rem; color: var(--muted); max-height: 180px; overflow-y: auto; margin: 6px 0 0; padding-left: 18px; }
+</style>
+<script type="application/json" id="savedAnswers">{}</script>
+</head>
+<body>
+
+<header>
+  <h1>Gierig zum Ziel? – Die Greedy-Strategie</h1>
+  <nav id="tabs">
+    <button data-tab="t1" class="active">1 · Wechselgeld</button>
+    <button data-tab="t2">2 · Klausurplan</button>
+    <button data-tab="t3">3 · Blick in den Code</button>
+    <button data-tab="t4">4 · Navi: Dijkstra</button>
+    <button data-tab="t5">5 · Fazit</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============================================================ -->
+<section class="tab active" id="t1">
+  <p class="hinweis">Schreib deine Antworten in die Felder unter den Aufgaben. Sie werden automatisch gespeichert.
+  Sichern und mitnehmen kannst du sie im Reiter „Fazit“.</p>
+  <h2>Wechselgeld herausgeben</h2>
+
+  <div class="task" data-noanswer>
+    <b class="nr">Aufgabe 1</b> · Du arbeitest an der Kasse und musst <b>68 ct</b> zurückgeben.
+    Klicke Münzen an, bis der Betrag stimmt. Benutze <b>möglichst wenige Münzen</b>.
+  </div>
+  <div class="card" id="euroGame"></div>
+  <details class="loesung"><summary>Lösung zu Aufgabe 1</summary>
+    <div>68 ct = 50 ct + 10 ct + 5 ct + 2 ct + 1 ct, also <b>5 Münzen</b>. Weniger geht nicht.</div>
+  </details>
+
+  <div class="task">
+    <b class="nr">Aufgabe 2</b> · Beschreibe in einem Satz, <b>wie</b> du vorgegangen bist.
+    Probiere dann weitere Beträge aus (Betrag oben ändern). Klappt dein Vorgehen immer?
+  </div>
+  <details class="loesung"><summary>Lösung zu Aufgabe 2</summary>
+    <div>Nimm immer die <b>größte Münze, die noch in den Restbetrag passt</b>, bis nichts mehr übrig ist.
+    Beim Euro liefert das bei jedem Betrag die wenigsten Münzen. Das Münzsystem ist genau so gebaut.</div>
+  </details>
+
+  <details>
+    <summary>Erst nach Aufgabe 2 aufklappen: So heißt dein Vorgehen</summary>
+    <div class="merke">
+      <b>Greedy-Strategie</b> (engl. <i>greedy</i> = gierig)<br>
+      Ein Problem wird Schritt für Schritt gelöst. In jedem Schritt wird die Möglichkeit gewählt,
+      die <b>im Moment am besten</b> aussieht. Eine getroffene Wahl wird <b>nie zurückgenommen</b>.<br>
+      Beim Wechselgeld: Nimm immer die größte Münze, die noch passt.
+    </div>
+  </details>
+
+  <h3>Im Taler-Land</h3>
+  <p>Im Taler-Land gibt es nur Münzen zu <b>1, 3 und 4 Taler</b>.</p>
+
+  <div class="task" data-noanswer>
+    <b class="nr">Aufgabe 3</b> · Jetzt kennst du die Greedy-Strategie. Gib <b>6 Taler</b> zurück und geh dabei
+    <b>genauso vor wie beim Euro</b>: immer die größte Münze, die noch passt. Wie viele Münzen brauchst du?
+    Kontrolliere mit dem Knopf „Kontrolle“. Findest du danach eine Lösung mit <b>weniger</b> Münzen?
+  </div>
+  <div class="card" id="talerGame"></div>
+  <details class="loesung"><summary>Lösung zu Aufgabe 3</summary>
+    <div>Greedy: 4 + 1 + 1 = <b>3 Münzen</b>. Besser: 3 + 3 = <b>2 Münzen</b>.
+    Die 4 sieht im ersten Schritt am besten aus. Danach bleiben aber 2 Taler übrig, und die gehen nur noch als 1 + 1.
+    Greedy nimmt die 4 nie zurück. Das Ergebnis ist also eine gültige Lösung, aber nicht die beste.</div>
+  </details>
+
+  <div class="weiter">
+  <h3>Zum Weiterdenken</h3>
+  <p class="hinweis">Erst bearbeiten, wenn du mit allen fünf Reitern fertig bist.</p>
+  <div class="task extra">
+    <b class="nr">Weiterdenken 1</b> · Finde <b>weitere Beträge</b>, bei denen Greedy im Taler-Land nicht die wenigsten
+    Münzen liefert. Was fällt dir auf?
+  </div>
+  <details class="loesung"><summary>Lösung zu Weiterdenken 1</summary>
+    <div>Greedy scheitert genau bei <b>6, 10, 14, 18, …</b> Taler, also immer 2 mehr als ein Vielfaches von 4.
+    Greedy nimmt dann lauter 4er und am Ende 1 + 1. Besser ist es, eine 4 durch 3 + 3 zu ersetzen:
+    z. B. 10 = 4 + 3 + 3 (3 Münzen) statt 4 + 4 + 1 + 1 (4 Münzen).</div>
+  </details>
+  <div class="task extra">
+    <b class="nr">Weiterdenken 2</b> · Denk dir eine eigene Währung mit drei Münzen aus, bei der Greedy scheitert.
+    Gibt es eine Münze, die man im Taler-Land ergänzen könnte, damit Greedy immer klappt?
+  </div>
+  <details class="loesung"><summary>Lösung zu Weiterdenken 2</summary>
+    <div>Beispiel: Münzen 1, 4 und 5. Für 8 nimmt Greedy 5 + 1 + 1 + 1 (4 Münzen), besser ist 4 + 4 (2 Münzen).
+    Ergänzt man im Taler-Land eine <b>2-Taler-Münze</b> (also 1, 2, 3, 4), liefert Greedy immer die wenigsten Münzen.</div>
+  </details>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="tab" id="t2">
+  <h2>Klausurplan für die LK-Klausuren</h2>
+
+  <div class="card">
+    <p style="margin-top:0">An einer Schule wählt jede Person in der Q2 zwei Leistungskurse. Für die LK-Klausuren soll es
+    <b>möglichst wenige Klausurtage</b> geben. Niemand soll aber zwei Klausuren am selben Tag schreiben.
+    In diesem Jahrgang kommen diese LK-Kombinationen vor:</p>
+    <div class="chips" id="combos"></div>
+    <p style="margin-bottom:0">Daraus entsteht ein <b>Konfliktgraph</b>: Jede Klausur ist ein Knoten.
+    Eine Kante heißt: Mindestens eine Person schreibt beide Klausuren. Verbundene Klausuren brauchen
+    also verschiedene Tage. Jeder Tag hat eine eigene Farbe.</p>
+    <details style="margin-top:.6em">
+      <summary>Kurze Wiederholung: Graphen</summary>
+      <div>
+        <ul style="margin:.3em 0">
+          <li>Ein <b>Graph</b> besteht aus <b>Knoten</b> und <b>Kanten</b>. Eine Kante verbindet zwei Knoten.</li>
+          <li>Zwei Knoten, die durch eine Kante verbunden sind, heißen <b>benachbart</b> (Nachbarn).</li>
+          <li><b>Ungerichtet:</b> Eine Kante gilt in beide Richtungen, so wie hier. <b>Gerichtet:</b> Die Kanten sind
+          Pfeile und gelten nur in eine Richtung.</li>
+          <li><b>Gewichtet:</b> An den Kanten stehen Zahlen, z. B. Fahrzeiten in Minuten (Reiter 4).</li>
+          <li>Speichern kann man einen Graphen als <b>Adjazenzmatrix</b> (Tabelle: Zeile i, Spalte j sagt, ob i und j
+          verbunden sind, siehe Reiter 3) oder als <b>Adjazenzliste</b> (für jeden Knoten die Liste seiner Nachbarn).</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+
+  <div class="task">
+    <b class="nr">Aufgabe 1</b> · <b>Greedy-Planer:</b> Klicke die Klausuren nacheinander an, in einer Reihenfolge
+    deiner Wahl. Der Planer gibt jeder Klausur den <b>frühesten Tag</b>, an dem keine verbundene Klausur liegt.
+    Notiere deine Reihenfolge und die Zahl der Tage. Vergleiche mit deinem Nachbarn.
+  </div>
+
+  <div class="row modes">
+    <b>Modus:</b>
+    <label><input type="radio" name="kmode" value="greedy" checked> Greedy-Planer</label>
+    <label><input type="radio" name="kmode" value="frei"> Selbst planen (Klick wechselt den Tag)</label>
+  </div>
+  <div class="row">
+    <button class="btn" id="kReset">Neu starten</button>
+    <button class="btn" id="kAlpha">Alphabetisch einplanen lassen</button>
+  </div>
+  <p class="msg" id="kMsg"></p>
+  <div class="graph-wrap">
+    <svg class="graph" id="kGraph" viewBox="0 0 600 440"></svg>
+    <div class="side" id="kSide"></div>
+  </div>
+  <details class="loesung"><summary>Lösung zu Aufgabe 1</summary>
+    <div>Je nach Reihenfolge braucht der Greedy-Planer <b>2, 3 oder 4 Tage</b>. Ungefähr jede zweite Reihenfolge
+    braucht mehr als 2 Tage. Es kommen also nicht bei allen dieselben Ergebnisse heraus, obwohl alle dieselbe Regel
+    benutzen.</div>
+  </details>
+
+  <div class="task">
+    <b class="nr">Aufgabe 2</b> · Findet eine Reihenfolge, mit der der Greedy-Planer <b>möglichst wenige Tage</b> braucht.
+    Wie viele Tage braucht man <b>mindestens</b>? Begründe, warum es nicht mit weniger geht.
+  </div>
+  <details>
+    <summary>Tipp zu Aufgabe 2</summary>
+    <div>Was bedeutet eine einzige Kante für die Zahl der Tage? Findet dann einen Plan, der genau so viele Tage braucht.</div>
+  </details>
+  <details class="loesung"><summary>Lösung zu Aufgabe 2</summary>
+    <div><b>Mindestens 2 Tage:</b> Es gibt verbundene Klausuren, und die brauchen verschiedene Tage.
+    <b>2 Tage reichen:</b> Tag 1: Biologie, Deutsch, Erdkunde, Informatik · Tag 2: Englisch, Geschichte, Kunst, Mathematik.
+    Der Greedy-Planer findet diesen Plan z. B., wenn man zuerst Biologie, Deutsch, Erdkunde und Informatik anklickt
+    und dann den Rest. Eine Reihenfolge, die immer klappt, liefert die Faustregel unten.</div>
+  </details>
+
+  <div class="task">
+    <b class="nr">Aufgabe 3</b> · Lass den Planer <b>alphabetisch</b> einplanen. Erkläre, an welcher Stelle er
+    „zu gierig“ war und dadurch mehr Tage braucht.
+  </div>
+  <details class="loesung"><summary>Lösung zu Aufgabe 3</summary>
+    <div>Alphabetisch: Biologie → Tag 1, Deutsch → Tag 1, Englisch → Tag 1, Erdkunde → Tag 2, Geschichte → Tag 2,
+    Informatik → Tag 3, Kunst → Tag 4, Mathematik → Tag 3.
+    Der Fehler passiert bei <b>Englisch</b>: Niemand hat Englisch zusammen mit Biologie oder Deutsch, also landet
+    Englisch auch an Tag 1. Das ist im Moment erlaubt, passt aber nicht zum besten Plan (Englisch gehört zu Tag 2).
+    Danach muss Erdkunde (Konflikt mit Englisch) an Tag 2. Informatik hat Konflikte mit Englisch (Tag 1) und Geschichte
+    (Tag 2) und landet an Tag 3. Kunst hat Konflikte mit Deutsch, Erdkunde und Informatik und landet an Tag 4.</div>
+  </details>
+
+  <div class="faustregel">
+    <b>Faustregel für den Greedy-Planer:</b> Klicke als Nächstes immer eine Klausur an, die mit einer
+    <b>schon eingeplanten</b> Klausur verbunden ist. Lassen sich die Klausuren überhaupt auf 2 Tage verteilen,
+    findet der Greedy-Planer so immer einen Plan mit 2 Tagen. Probier es aus!
+    <details>
+      <summary>Warum klappt das?</summary>
+      <div>Eine neue Klausur ist mit einer schon eingeplanten verbunden und kann deren Tag nicht nehmen. Bei einem
+      2-Tage-Plan bleibt ihr dann genau der andere Tag. So bekommen verbundene Klausuren immer abwechselnd Tag 1 und
+      Tag 2, und es wird nie ein dritter Tag nötig.</div>
+    </details>
+  </div>
+
+  <div class="weiter">
+  <h3>Zum Weiterdenken</h3>
+  <p class="hinweis">Erst bearbeiten, wenn du mit allen fünf Reitern fertig bist.</p>
+  <div class="task extra">
+    <b class="nr">Weiterdenken 1</b> · Eine weitere Person meldet sich an, mit <b>Erdkunde + Informatik</b>.
+    Nimm die Kombination mit dem Knopf dazu. Reichen 2 Tage noch? Begründe.
+  </div>
+  <div class="row">
+    <button class="btn" id="kExtra">Erdkunde + Informatik dazunehmen</button>
+  </div>
+  <details class="loesung"><summary>Lösung zu Weiterdenken 1</summary>
+    <div><b>Nein.</b> Erdkunde, Informatik und Kunst sind jetzt paarweise verbunden (Erdkunde + Kunst,
+    Informatik + Kunst, Erdkunde + Informatik). Diese drei Klausuren brauchen drei verschiedene Tage, also mindestens 3.
+    3 Tage reichen: z. B. der 2-Tage-Plan aus Aufgabe 2, nur Informatik an Tag 3.</div>
+  </details>
+
+  <div class="task extra">
+    <b class="nr">Weiterdenken 2</b> · Wie könnte eine Schule sicherstellen, dass <b>immer</b> 2 Klausurtage reichen?
+    Beschreibe eine Möglichkeit und nenne einen Vor- und einen Nachteil.
+  </div>
+  <details class="loesung"><summary>Lösung zu Weiterdenken 2</summary>
+    <div><b>Schienen vor der Wahl festlegen:</b> Die Schule teilt die Fächer vorher in zwei Gruppen (Schienen).
+    Jede Person wählt einen LK aus jeder Schiene. Kurse derselben Schiene haben nie gemeinsame Schülerinnen und
+    Schüler, also schreibt jede Schiene an einem Tag.
+    <b>Vorteil:</b> 2 Tage reichen immer. <b>Nachteil:</b> Zwei Fächer aus derselben Schiene kann man nicht zusammen wählen.
+    In dieser Aufgabe wären das die Schienen Biologie, Deutsch, Erdkunde, Informatik und Englisch, Geschichte, Kunst, Mathematik.</div>
+  </details>
+
+  <div class="task extra">
+    <b class="nr">Weiterdenken 3</b> · Gibt es für <b>jeden</b> Graphen eine Reihenfolge, mit der der Greedy-Planer
+    die kleinstmögliche Zahl von Tagen findet? Und warum hilft das in der Praxis trotzdem wenig?
+  </div>
+  <details class="loesung"><summary>Lösung zu Weiterdenken 3</summary>
+    <div><b>Ja.</b> Nimm einen besten Plan und plane zuerst alle Klausuren von Tag 1 ein, dann alle von Tag 2 usw.
+    Dann bekommt keine Klausur einen späteren Tag als im besten Plan.
+    <b>Aber:</b> Um diese Reihenfolge zu kennen, muss man den besten Plan schon haben.
+    Und alle Reihenfolgen durchzuprobieren dauert viel zu lange (siehe Reiter 3, Aufgabe 3).</div>
+  </details>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="tab" id="t3">
+  <h2>Blick in den Code</h2>
+  <p>So könnte der Greedy-Planer aus Reiter 2 in Java aussehen. Die Klausuren sind von 0 bis n−1 nummeriert.
+  <code>konflikt[i][j]</code> ist <code>true</code>, wenn Klausur i und Klausur j verbunden sind
+  (Adjazenzmatrix). <code>reihenfolge</code> enthält die Nummern der Klausuren in der Reihenfolge, in der sie
+  eingeplant werden.</p>
+
+  <pre class="code" id="javaCode"></pre>
+
+  <details>
+    <summary>Adjazenzmatrix des Klausurgraphen anzeigen</summary>
+    <div id="matrixBox" style="background:#fff"></div>
+  </details>
+
+  <div class="task">
+    <b class="nr">Aufgabe 1</b> · In welchen Zeilen steckt die „gierige“ Entscheidung? Woran erkennst du im Code,
+    dass ein vergebener Tag nie wieder geändert wird?
+  </div>
+  <details class="loesung"><summary>Lösung zu Aufgabe 1</summary>
+    <div><b>Zeilen 6 bis 10:</b> t beginnt bei 1 und wird nur so weit erhöht, bis ein freier Tag gefunden ist.
+    Jede Klausur bekommt also den <b>frühesten</b> freien Tag, ohne an spätere Klausuren zu denken.
+    Nur Zeile 10 schreibt in <code>tag[k]</code>, und zwar für jedes k genau einmal. Die for-Schleife geht nur
+    vorwärts, später wird kein Eintrag mehr geändert.</div>
+  </details>
+  <div class="task">
+    <b class="nr">Aufgabe 2</b> · <b>Laufzeit:</b> Bei n Klausuren — wie oft wird die Bedingung in Zeile 17
+    höchstens ausgewertet? Wächst das ungefähr wie n, n² oder n³?
+  </div>
+  <details>
+    <summary>Tipp zu Aufgabe 2</summary>
+    <div>Wie oft läuft die for-Schleife in Zeile 4? Wie viele Tage <code>t</code> probiert die while-Schleife
+    höchstens aus? Wie oft läuft die Schleife in Zeile 16?</div>
+  </details>
+  <details class="loesung"><summary>Lösung zu Aufgabe 2</summary>
+    <div>Man zählt von außen nach innen, wie oft jede Schleife höchstens läuft, und multipliziert:
+    <ol>
+      <li><b>for-Schleife in Zeile 4:</b> einmal für jede Klausur, also <b>n</b>-mal.</li>
+      <li><b>while-Schleife in Zeile 7:</b> Sie probiert t = 1, 2, 3, … aus. Ein Tag ist nur belegt, wenn dort ein
+          Nachbar liegt. Eine Klausur hat höchstens n − 1 Nachbarn, also gibt es höchstens n − 1 belegte Tage.
+          Spätestens der n-te Versuch ist frei. <code>istBelegt</code> wird also höchstens <b>n</b>-mal aufgerufen.</li>
+      <li><b>for-Schleife in Zeile 16:</b> Jeder Aufruf von <code>istBelegt</code> geht alle Klausuren j durch und
+          wertet Zeile 17 höchstens <b>n</b>-mal aus.</li>
+    </ol>
+    Zusammen: n · n · n = <b>n³</b> Auswertungen. Bei 20 Klausuren sind das höchstens 20 · 20 · 20 = 8000.
+    Doppelt so viele Klausuren bedeuten höchstens 8-mal so viele Auswertungen. In Wirklichkeit sind es meist viel
+    weniger, weil kaum eine Klausur so viele Tage ausprobieren muss.</div>
+  </details>
+  <div class="task">
+    <b class="nr">Aufgabe 3</b> · Statt Greedy könnte man einfach <b>alle Reihenfolgen</b> durchprobieren und
+    die beste nehmen. Bei n Klausuren gibt es n! Reihenfolgen. Wie lange bräuchte ein Rechner für
+    <b>20 Klausuren</b>, wenn er 1 Million Reihenfolgen pro Sekunde schafft?
+  </div>
+  <details class="loesung"><summary>Lösung zu Aufgabe 3</summary>
+    <div>20! ≈ 2,4 · 10<sup>18</sup> Reihenfolgen. Bei 10<sup>6</sup> pro Sekunde sind das ≈ 2,4 · 10<sup>12</sup> Sekunden,
+    also rund <b>77 000 Jahre</b>. Greedy braucht höchstens 8000 Prüfungen (Aufgabe 2) und ist sofort fertig.</div>
+  </details>
+
+  <div class="weiter">
+  <h3>Zum Weiterdenken</h3>
+  <p class="hinweis">Erst bearbeiten, wenn du mit allen fünf Reitern fertig bist.</p>
+  <div class="task extra">
+    <b class="nr">Weiterdenken 1</b> · Idee: Klausuren mit <b>vielen Konflikten zuerst</b> einplanen.
+    Beschreibe in Pseudocode eine Methode <code>int[] sortiereNachKonflikten(boolean[][] konflikt)</code>,
+    die diese Reihenfolge berechnet. Teste die Reihenfolge von Hand in Reiter 2. Wie viele Tage braucht der Planer?
+  </div>
+  <details class="loesung"><summary>Lösung zu Weiterdenken 1</summary>
+    <div>
+      <ol>
+        <li>Für jede Klausur i die Anzahl der <code>true</code>-Einträge in Zeile i der Matrix zählen (Zahl der Konflikte).</li>
+        <li>Die Nummern 0 … n−1 absteigend nach dieser Anzahl sortieren, z. B. mit Sortieren durch Auswählen.</li>
+        <li>Das sortierte Array zurückgeben.</li>
+      </ol>
+      Hier: Erdkunde, Informatik und Kunst haben 3 Konflikte, Biologie, Englisch, Geschichte und Mathematik 2,
+      Deutsch 1. Mit der Reihenfolge Erdkunde, Informatik, Kunst, Biologie, Englisch, Geschichte, Mathematik, Deutsch
+      braucht der Planer <b>2 Tage</b>, also so wenige wie möglich. Das klappt oft, aber nicht bei jedem Graphen.
+      Es ist eine weitere Faustregel.
+    </div>
+  </details>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="tab" id="t4">
+  <h2>Navi: Der kürzeste Weg zum Zoo</h2>
+  <p>Du willst mit dem Fahrrad von der <b>Schule</b> zum <b>Zoo</b>. Die Zahlen an den Straßen sind Fahrzeiten
+  in Minuten (ausgedacht).</p>
+
+  <h3>Teil A · Ein gieriges Navi</h3>
+  <div class="task">
+    <b class="nr">Aufgabe 1</b> · Ein gieriges Navi fährt nach dieser Regel: <i>„Nimm immer die kürzeste Straße
+    zu einem Ort, an dem du noch nicht warst.“</i>
+    <ol style="margin:4px 0 0">
+      <li>Lass das gierige Navi fahren. Wie lange braucht es?</li>
+      <li>Findest du einen schnelleren Weg? Klicke dazu von der Schule aus Ort für Ort deine eigene Route an.</li>
+      <li>Warum versagt die Regel des gierigen Navis?</li>
+    </ol>
+  </div>
+  <div class="row">
+    <button class="btn" id="naiveBtn">Gieriges Navi fahren lassen</button>
+    <button class="btn" id="aReset">Neu starten</button>
+  </div>
+  <p class="msg" id="aMsg"></p>
+  <div class="graph-wrap">
+    <svg class="graph" id="aGraph" viewBox="0 0 600 390"></svg>
+    <div class="side" id="aSide"></div>
+  </div>
+  <details class="loesung"><summary>Lösung zu Aufgabe 1</summary>
+    <div>Gieriges Navi: Schule → Innenhafen (2) → Kaßlerfeld (3) → Duissern (6) → Zoo (2) = <b>13 min</b>.
+    Schneller: Schule → Hbf (4) → Neudorf (3) → Zoo (4) = <b>11 min</b>.
+    Die Regel schaut nur auf die <b>nächste</b> Straße, nicht auf die Fahrzeit insgesamt. Die kurze erste Straße
+    zum Innenhafen führt in einen Umweg.</div>
+  </details>
+
+  <h3>Teil B · Der Algorithmus von Dijkstra</h3>
+  <div class="task" data-noanswer>
+    <b class="nr">Aufgabe 2</b> · <b>Du bist Dijkstra:</b> Lies den Algorithmus. Klicke dann im Graphen oder in der
+    Tabelle immer den Ort an, der als Nächstes fertig wird. Schritt 3 übernimmt das Programm, achte aber darauf,
+    was sich ändert.
+  </div>
+  <div class="card">
+    <p style="margin-top:0">Edsger W. Dijkstra hat 1956 ein Verfahren gefunden, das <b>immer</b> den kürzesten Weg findet.
+    Es berechnet für jeden Ort eine <b>vorläufige Fahrzeit</b> ab der Schule und merkt sich, über welchen Ort man
+    dorthin kommt (<b>Vorgänger</b>).</p>
+    <ol style="margin-bottom:0">
+      <li>Die Schule hat die Fahrzeit 0, alle anderen Orte ∞ (noch unbekannt).</li>
+      <li>Wähle unter allen Orten, die noch nicht fertig sind, den mit der <b>kleinsten vorläufigen Fahrzeit</b>.
+          Markiere ihn als <b>fertig</b>. Seine Fahrzeit ändert sich nie mehr.</li>
+      <li>Prüfe alle Nachbarn dieses Orts: Ist der Weg über diesen Ort schneller als der bisherige Eintrag?
+          Dann trage die neue Fahrzeit und den neuen Vorgänger ein.</li>
+      <li>Wiederhole ab Schritt 2, bis alle Orte fertig sind.</li>
+    </ol>
+  </div>
+  <div class="row">
+    <button class="btn" id="dReset">Neu starten</button>
+    <button class="btn" id="dHint">Ich komme nicht weiter</button>
+  </div>
+  <p class="msg" id="dMsg"></p>
+  <div class="graph-wrap">
+    <svg class="graph" id="dGraph" viewBox="0 0 600 390"></svg>
+    <div class="side" id="dSide"></div>
+  </div>
+  <ul class="log" id="dLog"></ul>
+  <details class="loesung"><summary>Lösung zu Aufgabe 2</summary>
+    <div>Reihenfolge, in der die Orte fertig werden: Schule (0) → Innenhafen (2) → Hbf (4) → Kaßlerfeld (5) und
+    Hochfeld (5) in beliebiger Reihenfolge → Neudorf (7) → Duissern (10) → Zoo (11).
+    <table class="dtab">
+      <tr><th>Ort</th><th>Fahrzeit</th><th>Vorgänger</th></tr>
+      <tr><td>Schule</td><td>0</td><td>–</td></tr>
+      <tr><td>Innenhafen</td><td>2</td><td>Schule</td></tr>
+      <tr><td>Kaßlerfeld</td><td>5</td><td>Innenhafen</td></tr>
+      <tr><td>Hbf</td><td>4</td><td>Schule</td></tr>
+      <tr><td>Hochfeld</td><td>5</td><td>Schule</td></tr>
+      <tr><td>Neudorf</td><td>7</td><td>Hbf</td></tr>
+      <tr><td>Duissern</td><td>10</td><td>Hbf</td></tr>
+      <tr><td>Zoo</td><td>11</td><td>Neudorf</td></tr>
+    </table>
+    Kürzester Weg zum Zoo: Vorgänger rückwärts lesen, also Zoo ← Neudorf ← Hbf ← Schule.
+    Duissern behält den Vorgänger Hbf: Über Neudorf wären es auch 10 min, aber nur ein <b>kleinerer</b> Wert ersetzt den Eintrag.</div>
+  </details>
+
+  <div class="task">
+    <b class="nr">Aufgabe 3</b> · Auch Dijkstra ist gierig. <b>Wo genau?</b> Was ist der Unterschied zum gierigen
+    Navi aus Teil A?
+  </div>
+  <details class="loesung"><summary>Lösung zu Aufgabe 3</summary>
+    <div><b>Gierig ist Schritt 2:</b> Dijkstra nimmt immer den Ort mit der kleinsten vorläufigen Fahrzeit und legt
+    ihn endgültig fest. Diese Entscheidung wird nie zurückgenommen.
+    <b>Unterschied:</b> Das gierige Navi vergleicht nur die Länge der <b>nächsten Straße</b> ab dem aktuellen Ort
+    und folgt einem einzigen Weg. Dijkstra vergleicht die <b>gesamte Fahrzeit ab der Schule</b> und verfolgt alle
+    Wege gleichzeitig.</div>
+  </details>
+
+  <div class="weiter">
+  <h3>Zum Weiterdenken</h3>
+  <p class="hinweis">Erst bearbeiten, wenn du mit allen fünf Reitern fertig bist.</p>
+  <div class="task extra">
+    <b class="nr">Weiterdenken 1</b> · Warum darf Dijkstra den Ort mit der kleinsten vorläufigen Fahrzeit <b>sofort</b>
+    als fertig markieren? Könnte es nicht noch einen Umweg geben, der schneller ist?
+  </div>
+  <details>
+    <summary>Tipp zu Weiterdenken 1</summary>
+    <div>Ein anderer Weg zu diesem Ort müsste irgendwann über einen Ort führen, der noch nicht fertig ist.
+    Wie groß ist die Fahrzeit bis dorthin mindestens?</div>
+  </details>
+  <details class="loesung"><summary>Lösung zu Weiterdenken 1</summary>
+    <div>Jeder andere Weg zu diesem Ort verlässt irgendwann die fertigen Orte und führt über einen Ort, der noch
+    nicht fertig ist. Bis dorthin braucht man schon <b>mindestens so lange</b>, denn der gewählte Ort hatte die
+    kleinste vorläufige Fahrzeit. Weil keine Fahrzeit negativ ist, kann der Rest des Umwegs ihn nur länger machen.
+    Einen schnelleren Umweg kann es also nicht geben.</div>
+  </details>
+  <div class="task extra">
+    <b class="nr">Weiterdenken 2</b> · Was steht am Ende alles in der Tabelle? Und was ginge schief, wenn eine Straße
+    eine <b>negative</b> Fahrzeit hätte?
+  </div>
+  <details class="loesung"><summary>Lösung zu Weiterdenken 2</summary>
+    <div>Am Ende stehen in der Tabelle die <b>kürzesten Fahrzeiten von der Schule zu allen Orten</b>. Über die
+    Vorgänger lassen sich auch die zugehörigen Wege ablesen (dicke grüne Kanten).
+    Mit einer negativen Fahrzeit stimmt die Begründung aus Weiterdenken 1 nicht mehr: Ein Umweg über eine negative
+    Straße könnte einen schon fertigen Ort nachträglich schneller erreichen. Dijkstra ändert fertige Orte aber
+    nie, das Ergebnis kann also falsch sein.</div>
+  </details>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section class="tab" id="t5">
+  <h2>Fazit</h2>
+  <div class="task">
+    <b class="nr">Aufgabe 1</b> · Fülle die Tabelle aus. Schreib direkt in die Felder und kreuze bei „Immer optimal?“ an.
+  </div>
+  <table class="fazit" id="fazitTab">
+    <tr><th>Problem</th><th>Gierige Wahl in jedem Schritt</th><th>Immer optimal?</th><th>Begründung oder Gegenbeispiel</th></tr>
+  </table>
+  <div class="task">
+    <b class="nr">Aufgabe 2</b> · Erkläre in eigenen Worten, was die Greedy-Strategie ist.
+  </div>
+  <textarea class="long fz" data-key="f-a2"></textarea>
+  <div class="task">
+    <b class="nr">Aufgabe 3</b> · Greedy-Algorithmen liefern nicht immer das beste Ergebnis. Warum setzt man sie
+    trotzdem ein? Halte den großen Vorteil und den Nachteil fest. Denk an Aufgabe 3 aus Reiter 3.
+  </div>
+  <textarea class="long fz" data-key="f-a3"></textarea>
+
+  <div class="card">
+    <b>Sichern:</b> Alle Antworten, auch die aus den Reitern 1 bis 4, bleiben in diesem Browser gespeichert,
+    solange du an diesem Computer arbeitest. Zum Mitnehmen:
+    <ul style="margin:6px 0">
+      <li><b>Fazit kopieren:</b> kopiert diese Fazitseite (Tabelle, Aufgabe 2 und Aufgabe 3).
+          Danach kannst du sie mit Strg + V einfügen, z. B. in OneNote.</li>
+      <li><b>Ganze Seite speichern:</b> speichert diese Seite mit allen deinen Antworten und dem, was du angeklickt
+          hast (Münzen, Klausurplan, Routen, Dijkstra), als Datei. Wenn du die Datei später wieder öffnest, ist alles
+          wieder da und du kannst weiterarbeiten.</li>
+    </ul>
+    <div class="row">
+      <button class="btn primary" id="fCopy">Fazit kopieren (zum Einfügen, z. B. in OneNote)</button>
+      <button class="btn" id="fSave">Ganze Seite mit Antworten speichern</button>
+      <button class="btn" id="fClear">Alle Antworten löschen</button>
+    </div>
+    <p class="msg" id="fMsg"></p>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* Unveränderte Fassung der Seite merken (für „Ganze Seite speichern“), bevor irgendetwas erzeugt wird */
+var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+/* ---------------- Reiter ---------------- */
+document.querySelectorAll('#tabs button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.remove('active'); });
+    document.querySelectorAll('section.tab').forEach(function (s) { s.classList.remove('active'); });
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab).classList.add('active');
+    window.scrollTo(0, 0);
+  });
+});
+
+function el(tag, attrs, text) {
+  var e = document.createElement(tag);
+  if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+var SVGNS = 'http://www.w3.org/2000/svg';
+function sv(tag, attrs, text) {
+  var e = document.createElementNS(SVGNS, tag);
+  if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+/* ---------------- Reiter 1: Münzen ---------------- */
+function coinGame(root, cfg) {
+  var chosen = [];
+  root.innerHTML = '';
+  var top = el('div', { class: 'row' });
+  top.appendChild(el('span', null, 'Betrag:'));
+  var inp = el('input', { type: 'number', min: '1', max: cfg.max, value: cfg.amount });
+  top.appendChild(inp);
+  top.appendChild(el('span', null, cfg.unit));
+  var status = el('span', { style: 'margin-left:16px' });
+  top.appendChild(status);
+  root.appendChild(top);
+
+  var coinRow = el('div', { class: 'coins' });
+  cfg.coins.forEach(function (c) {
+    var b = el('button', { class: 'coin' + (cfg.taler ? ' taler' : ''), title: c + ' ' + cfg.unit }, cfg.label(c));
+    b.addEventListener('click', function () { add(c); });
+    coinRow.appendChild(b);
+  });
+  root.appendChild(coinRow);
+
+  root.appendChild(el('div', { class: 'order' }, 'Deine Münzen (Klick auf eine Münze nimmt sie zurück):'));
+  var box = el('div', { class: 'chosen' });
+  root.appendChild(box);
+
+  var btns = el('div', { class: 'row' });
+  var reset = el('button', { class: 'btn' }, 'Zurücksetzen');
+  var greedy = el('button', { class: 'btn' }, 'Kontrolle');
+  btns.appendChild(reset);
+  btns.appendChild(greedy);
+  var opt = null;
+  if (cfg.showOptimum) {
+    opt = el('button', { class: 'btn' }, 'Wie viele Münzen sind mindestens nötig?');
+    btns.appendChild(opt);
+  }
+  root.appendChild(btns);
+  var msg = el('p', { class: 'msg' });
+  var gOut = el('p', { class: 'msg info' });
+  root.appendChild(msg);
+  root.appendChild(gOut);
+
+  function amount() { var v = parseInt(inp.value, 10); return isNaN(v) || v < 1 ? 1 : v; }
+  function sum() { return chosen.reduce(function (a, b) { return a + b; }, 0); }
+  function render() {
+    box.innerHTML = '';
+    chosen.forEach(function (c, i) {
+      var b = el('button', { class: 'coin small' + (cfg.taler ? ' taler' : '') }, cfg.label(c));
+      b.addEventListener('click', function () { chosen.splice(i, 1); render(); fStore(); });
+      box.appendChild(b);
+    });
+    status.textContent = 'Gezahlt: ' + sum() + ' ' + cfg.unit + ' · Münzen: ' + chosen.length;
+    if (sum() === amount() && chosen.length > 0) {
+      msg.className = 'msg ok';
+      msg.textContent = 'Passt! Du brauchst ' + chosen.length + ' Münze' + (chosen.length === 1 ? '' : 'n') + '.';
+    } else if (!msg.classList.contains('bad')) {
+      msg.textContent = '';
+    }
+  }
+  function add(c) {
+    if (sum() + c > amount()) {
+      msg.className = 'msg bad';
+      msg.textContent = 'Zu viel! Diese Münze passt nicht mehr.';
+      return;
+    }
+    msg.className = 'msg';
+    chosen.push(c);
+    render();
+    fStore();
+  }
+  function greedyList(a) {
+    var rest = a, list = [];
+    cfg.coins.forEach(function (c) { while (rest >= c) { list.push(c); rest -= c; } });
+    return list;
+  }
+  function minCoins(a) {
+    var best = [0];
+    for (var x = 1; x <= a; x++) {
+      best[x] = Infinity;
+      cfg.coins.forEach(function (c) { if (c <= x && best[x - c] + 1 < best[x]) best[x] = best[x - c] + 1; });
+    }
+    return best[a];
+  }
+  reset.addEventListener('click', function () { chosen = []; msg.className = 'msg'; msg.textContent = ''; gOut.textContent = ''; render(); fStore(); });
+  inp.addEventListener('input', function () { chosen = []; msg.className = 'msg'; msg.textContent = ''; gOut.textContent = ''; render(); fStore(); });
+  greedy.addEventListener('click', function () {
+    var l = greedyList(amount());
+    gOut.textContent = (cfg.taler ? 'Greedy-Strategie: ' : 'Immer die größte Münze, die noch passt: ')
+      + l.map(cfg.label).join(' + ') + '  →  ' + l.length + ' Münze' + (l.length === 1 ? '' : 'n');
+    fStore();
+  });
+  if (opt) opt.addEventListener('click', function () {
+    var m = minCoins(amount());
+    gOut.textContent = 'Für ' + amount() + ' ' + cfg.unit + ' braucht man mindestens ' + m + ' Münze' + (m === 1 ? '' : 'n') + '.';
+    fStore();
+  });
+  render();
+  return {
+    get: function () { return { amount: inp.value, chosen: chosen.slice(), out: gOut.textContent }; },
+    set: function (s) {
+      if (!s) return;
+      inp.value = s.amount; chosen = (s.chosen || []).slice(); gOut.textContent = s.out || '';
+      msg.className = 'msg'; msg.textContent = ''; render();
+    }
+  };
+}
+
+var euroGame = coinGame(document.getElementById('euroGame'), {
+  coins: [200, 100, 50, 20, 10, 5, 2, 1], unit: 'ct', amount: 68, max: 999,
+  label: function (c) { return c >= 100 ? (c / 100) + ' €' : c + ' ct'; }
+});
+var talerGame = coinGame(document.getElementById('talerGame'), {
+  coins: [4, 3, 1], unit: 'Taler', amount: 6, max: 99, taler: true, showOptimum: true,
+  label: function (c) { return c + ' T'; }
+});
+
+/* ---------------- Reiter 2: Klausurplan ---------------- */
+var DAYCOL = ['#4e79a7', '#f28e2b', '#59a14f', '#b07aa1', '#e15759', '#9c755f', '#edc948', '#76b7b2'];
+var DAYTXT = ['#fff', '#fff', '#fff', '#fff', '#fff', '#fff', '#000', '#000'];
+// Index = alphabetische Reihenfolge. Ausgedachte Schule.
+// Schiene A: Biologie, Deutsch, Erdkunde, Informatik · Schiene B: Englisch, Geschichte, Kunst, Mathematik.
+// 9 Kombinationen, unregelmäßig. Optimum 2 Tage, alphabetisch braucht Greedy 4 Tage. Etwa jede zweite
+// Reihenfolge braucht mehr als 2 Tage. Im Uhrzeigersinn herum geklickt scheitert Greedy von jedem Startpunkt aus.
+var K = ['Biologie', 'Deutsch', 'Englisch', 'Erdkunde', 'Geschichte', 'Informatik', 'Kunst', 'Mathematik'];
+var KE = [[0, 4], [0, 7], [1, 6], [3, 2], [3, 6], [3, 7], [5, 2], [5, 4], [5, 6]];
+var K_EXTRA = [3, 5]; // Zusatzanmeldung Erdkunde + Informatik (erzeugt ein Dreieck mit Kunst)
+var kExtraOn = false;
+var kAdj;
+function kEdges() { return kExtraOn ? KE.concat([K_EXTRA]) : KE; }
+function kBuildAdj() {
+  kAdj = K.map(function () { return K.map(function () { return false; }); });
+  kEdges().forEach(function (e) { kAdj[e[0]][e[1]] = true; kAdj[e[1]][e[0]] = true; });
+}
+kBuildAdj();
+
+// Unregelmäßige Anordnung. Im Uhrzeigersinn: Biologie, Englisch, Erdkunde, Geschichte, Informatik,
+// Mathematik, Deutsch, Kunst.
+var kPos = [
+  { x: 250, y: 45 },   // Biologie
+  { x: 75,  y: 200 },  // Deutsch
+  { x: 430, y: 60 },   // Englisch
+  { x: 490, y: 195 },  // Erdkunde
+  { x: 520, y: 330 },  // Geschichte
+  { x: 330, y: 395 },  // Informatik
+  { x: 140, y: 105 },  // Kunst
+  { x: 130, y: 345 }   // Mathematik
+];
+
+// Kombinationen als Chips (durchmischt)
+(function () {
+  var box = document.getElementById('combos');
+  var mix = [4, 0, 7, 2, 5, 8, 1, 6, 3];
+  mix.forEach(function (i) {
+    box.appendChild(el('span', { class: 'chip' }, K[KE[i][0]] + ' + ' + K[KE[i][1]]));
+  });
+  var extra = el('span', { class: 'chip', id: 'kExtraChip', style: 'display:none; background:#fde3e3; font-weight:600' },
+    K[K_EXTRA[0]] + ' + ' + K[K_EXTRA[1]] + ' (neu)');
+  box.appendChild(extra);
+})();
+
+var kState = { mode: 'greedy', day: K.map(function () { return 0; }), order: [] };
+
+function kReset() {
+  kState.day = K.map(function () { return 0; });
+  kState.order = [];
+  setMsg('kMsg', '', '');
+  kRender();
+}
+function kGreedyPlace(i) {
+  var t = 1;
+  while (true) {
+    var used = false;
+    for (var j = 0; j < K.length; j++) if (kAdj[i][j] && kState.day[j] === t) used = true;
+    if (!used) break;
+    t++;
+  }
+  kState.day[i] = t;
+  kState.order.push(i);
+}
+function kClick(i) {
+  if (kState.mode === 'greedy') {
+    if (kState.day[i] !== 0) { setMsg('kMsg', 'bad', K[i] + ' ist schon eingeplant. Für eine neue Reihenfolge: „Neu starten“.'); return; }
+    kGreedyPlace(i);
+    var t = kState.day[i];
+    setMsg('kMsg', 'info', K[i] + ' → Tag ' + t + (t > 1 ? ' (Tag 1' + (t > 2 ? ' bis ' + (t - 1) : '') + ' durch verbundene Klausuren belegt)' : ''));
+    if (kState.order.length === K.length) {
+      setMsg('kMsg', 'ok', 'Alle Klausuren eingeplant: ' + kDays() + ' Tage.');
+    }
+  } else {
+    kState.day[i] = (kState.day[i] + 1) % 6;
+    var c = kConflicts();
+    var allSet = kState.day.every(function (d) { return d > 0; });
+    if (allSet && c === 0) setMsg('kMsg', 'ok', 'Gültiger Plan mit ' + kDays() + ' Tagen.');
+    else if (c > 0) setMsg('kMsg', 'bad', c + ' Konflikt' + (c === 1 ? '' : 'e') + ' (rote Kanten).');
+    else setMsg('kMsg', 'info', 'Noch nicht alle Klausuren eingeplant.');
+  }
+  kRender();
+  fStore();
+}
+function kDays() {
+  var s = {};
+  kState.day.forEach(function (d) { if (d > 0) s[d] = true; });
+  return Object.keys(s).length;
+}
+function kConflicts() {
+  var c = 0;
+  kEdges().forEach(function (e) { if (kState.day[e[0]] > 0 && kState.day[e[0]] === kState.day[e[1]]) c++; });
+  return c;
+}
+function kRender() {
+  var svg = document.getElementById('kGraph');
+  svg.innerHTML = '';
+  kEdges().forEach(function (e) {
+    var a = kPos[e[0]], b = kPos[e[1]];
+    var bad = kState.day[e[0]] > 0 && kState.day[e[0]] === kState.day[e[1]];
+    var isExtra = e === K_EXTRA;
+    var attrs = { x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+      stroke: bad ? '#c62828' : (isExtra ? '#6a1b9a' : '#8a96a3'), 'stroke-width': bad ? 4 : (isExtra ? 3 : 2) };
+    if (isExtra) attrs['stroke-dasharray'] = '9 5';
+    svg.appendChild(sv('line', attrs));
+  });
+  K.forEach(function (name, i) {
+    var p = kPos[i], d = kState.day[i];
+    var g = sv('g', { class: 'node' });
+    g.appendChild(sv('rect', { x: p.x - 54, y: p.y - 19, width: 108, height: 38, rx: 19,
+      fill: d ? DAYCOL[d - 1] : '#fff', stroke: d ? '#333' : '#5f6b76', 'stroke-width': 2 }));
+    g.appendChild(sv('text', { x: p.x, y: p.y + 5, 'text-anchor': 'middle', 'font-size': 14,
+      'font-weight': 600, fill: d ? DAYTXT[d - 1] : '#1f2933' }, name));
+    if (kState.mode === 'greedy') {
+      var pos = kState.order.indexOf(i);
+      if (pos >= 0) {
+        g.appendChild(sv('circle', { cx: p.x + 50, cy: p.y - 18, r: 11, fill: '#1f2933' }));
+        g.appendChild(sv('text', { x: p.x + 50, y: p.y - 14, 'text-anchor': 'middle', 'font-size': 12, fill: '#fff', 'font-weight': 700 }, pos + 1));
+      }
+    }
+    g.addEventListener('click', function () { kClick(i); });
+    svg.appendChild(g);
+  });
+
+  var side = document.getElementById('kSide');
+  side.innerHTML = '';
+  side.appendChild(el('h4', null, 'Benötigte Klausurtage'));
+  side.appendChild(el('div', { class: 'big' }, String(kDays())));
+  if (kState.mode === 'greedy') {
+    side.appendChild(el('h4', { style: 'margin-top:10px' }, 'Deine Reihenfolge'));
+    side.appendChild(el('div', { class: 'order' }, kState.order.length ? kState.order.map(function (i) { return K[i]; }).join(' → ') : '–'));
+  }
+  side.appendChild(el('h4', { style: 'margin-top:10px' }, 'Kalender'));
+  var maxD = Math.max.apply(null, kState.day);
+  if (maxD === 0) side.appendChild(el('div', { class: 'order' }, 'Noch nichts eingeplant.'));
+  for (var t = 1; t <= maxD; t++) {
+    var names = K.filter(function (_, i) { return kState.day[i] === t; });
+    var row = el('div', { class: 'day' });
+    var sw = el('span', { class: 'swatch' });
+    sw.style.background = DAYCOL[t - 1];
+    row.appendChild(sw);
+    row.appendChild(el('span', null, 'Tag ' + t + ': ' + (names.length ? names.join(', ') : '–')));
+    side.appendChild(row);
+  }
+}
+document.querySelectorAll('input[name=kmode]').forEach(function (r) {
+  r.addEventListener('change', function () { kState.mode = r.value; kReset(); fStore(); });
+});
+document.getElementById('kReset').addEventListener('click', function () { kReset(); fStore(); });
+document.getElementById('kAlpha').addEventListener('click', function () {
+  if (kState.mode !== 'greedy') {
+    document.querySelector('input[name=kmode][value=greedy]').checked = true;
+    kState.mode = 'greedy';
+  }
+  kState.day = K.map(function () { return 0; });
+  kState.order = [];
+  for (var i = 0; i < K.length; i++) kGreedyPlace(i);
+  setMsg('kMsg', 'ok', 'Alphabetisch eingeplant: ' + kDays() + ' Tage.');
+  kRender();
+  fStore();
+});
+function setMsg(id, cls, text) {
+  var m = document.getElementById(id);
+  m.className = 'msg' + (cls ? ' ' + cls : '');
+  m.textContent = text;
+}
+kRender();
+
+/* ---------------- Reiter 3: Code ---------------- */
+(function () {
+  var code = [
+    'public int[] planeGreedy(boolean[][] konflikt, int[] reihenfolge) {',
+    '    int n = konflikt.length;                          // Anzahl der Klausuren',
+    '    int[] tag = new int[n];                           // Tag von Klausur i, 0 = nicht eingeplant',
+    '    for (int i = 0; i < reihenfolge.length; i++) {    // alle Klausuren in der vorgegebenen Reihenfolge',
+    '        int k = reihenfolge[i];                       // k = Klausur, die jetzt eingeplant wird',
+    '        int t = 1;                                    // bei Tag 1 anfangen',
+    '        while (istBelegt(konflikt, tag, k, t)) {      // solange Tag t für k blockiert ist:',
+    '            t++;                                      // nächsten Tag versuchen',
+    '        }',
+    '        tag[k] = t;                                   // Klausur k an Tag t legen',
+    '    }',
+    '    return tag;                                       // fertiger Plan',
+    '}',
+    '',
+    'private boolean istBelegt(boolean[][] konflikt, int[] tag, int k, int t) {  // Tag t für k blockiert?',
+    '    for (int j = 0; j < konflikt.length; j++) {       // alle Klausuren j durchgehen',
+    '        if (konflikt[k][j] && tag[j] == t) {          // j ist mit k verbunden UND liegt schon an Tag t',
+    '            return true;                              // dann ist Tag t für k blockiert',
+    '        }',
+    '    }',
+    '    return false;                                     // kein Nachbar an Tag t, der Tag ist frei',
+    '}'
+  ];
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function hl(line) {
+    var cm = '';
+    var idx = line.indexOf('//');
+    if (idx >= 0) { cm = line.slice(idx); line = line.slice(0, idx); }
+    var s = esc(line);
+    s = s.replace(/\b(public|private|return|for|while|if|new|true|false)\b/g, '<span class="kw">$1</span>');
+    s = s.replace(/\b(int|boolean)\b/g, '<span class="ty">$1</span>');
+    if (cm) s += '<span class="cm">' + esc(cm) + '</span>';
+    return s;
+  }
+  document.getElementById('javaCode').innerHTML = code.map(function (l, i) {
+    return '<span class="ln">' + (i + 1) + '</span>' + hl(l);
+  }).join('\n');
+
+  kRenderMatrix();
+})();
+function kRenderMatrix() {
+  var t = '<table class="matrix"><tr><th></th>';
+  K.forEach(function (n, j) { t += '<th title="' + n + '">' + j + '</th>'; });
+  t += '</tr>';
+  K.forEach(function (n, i) {
+    t += '<tr><th style="text-align:left">' + i + ' ' + n + '</th>';
+    K.forEach(function (_, j) { t += '<td class="' + (kAdj[i][j] ? 'one' : '') + '">' + (kAdj[i][j] ? 'true' : '·') + '</td>'; });
+    t += '</tr>';
+  });
+  t += '</table><p class="order">· steht für false.' + (kExtraOn ? ' Mit der Zusatzanmeldung Erdkunde + Informatik.' : '') + '</p>';
+  document.getElementById('matrixBox').innerHTML = t;
+}
+function kExtraApply() {
+  kBuildAdj();
+  kRenderMatrix();
+  document.getElementById('kExtraChip').style.display = kExtraOn ? '' : 'none';
+  document.getElementById('kExtra').textContent = kExtraOn ? 'Erdkunde + Informatik wieder entfernen' : 'Erdkunde + Informatik dazunehmen';
+}
+document.getElementById('kExtra').addEventListener('click', function () {
+  kExtraOn = !kExtraOn;
+  kExtraApply();
+  kReset();
+  setMsg('kMsg', 'info', kExtraOn ? 'Neue Kombination Erdkunde + Informatik (gestrichelt). Der Plan wurde zurückgesetzt.'
+    : 'Zusatzanmeldung entfernt. Der Plan wurde zurückgesetzt.');
+  fStore();
+});
+function kGet() {
+  var m = document.getElementById('kMsg');
+  return { mode: kState.mode, day: kState.day.slice(), order: kState.order.slice(), extra: kExtraOn,
+           msg: { cls: m.className.replace('msg', '').trim(), text: m.textContent } };
+}
+function kSet(s) {
+  if (!s) return;
+  kExtraOn = !!s.extra;
+  kExtraApply();
+  kState.mode = s.mode === 'frei' ? 'frei' : 'greedy';
+  document.querySelector('input[name=kmode][value=' + kState.mode + ']').checked = true;
+  if (s.day && s.day.length === K.length) kState.day = s.day.slice();
+  kState.order = (s.order || []).slice();
+  kRender();
+  if (s.msg) setMsg('kMsg', s.msg.cls, s.msg.text);
+}
+
+/* ---------------- Reiter 4: Dijkstra ---------------- */
+var D = [
+  { n: 'Schule',     x: 70,  y: 200 },
+  { n: 'Innenhafen', x: 200, y: 75 },
+  { n: 'Kaßlerfeld', x: 370, y: 45 },
+  { n: 'Hbf',        x: 215, y: 205 },
+  { n: 'Hochfeld',   x: 175, y: 330 },
+  { n: 'Neudorf',    x: 370, y: 285 },
+  { n: 'Duissern',   x: 400, y: 160 },
+  { n: 'Zoo',        x: 530, y: 225 }
+];
+var START = 0, ZIEL = 7;
+var DE = [
+  [0, 1, 2], [0, 3, 4], [0, 4, 5],
+  [1, 2, 3], [1, 6, 10],
+  [2, 6, 6],
+  [3, 5, 3], [3, 6, 6],
+  [4, 5, 4],
+  [5, 6, 3], [5, 7, 4],
+  [6, 7, 2]
+];
+function dNeighbors(i) {
+  var r = [];
+  DE.forEach(function (e) {
+    if (e[0] === i) r.push({ j: e[1], w: e[2] });
+    else if (e[1] === i) r.push({ j: e[0], w: e[2] });
+  });
+  return r;
+}
+function eKey(a, b) { return Math.min(a, b) + '-' + Math.max(a, b); }
+function dEdgeW(a, b) {
+  var w = null;
+  DE.forEach(function (e) { if ((e[0] === a && e[1] === b) || (e[0] === b && e[1] === a)) w = e[2]; });
+  return w;
+}
+// Karte zeichnen. o.edge(e) -> Liste von {col, w, dash}, o.fill(i), o.badge(i) -> {text, hl} oder null, o.click(i)
+function drawMap(svg, o) {
+  svg.innerHTML = '';
+  DE.forEach(function (e) {
+    var a = D[e[0]], b = D[e[1]];
+    var styles = o.edge(e);
+    styles.forEach(function (s) {
+      var at = { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: s.col, 'stroke-width': s.w, 'stroke-linecap': 'round' };
+      if (s.dash) at['stroke-dasharray'] = s.dash;
+      svg.appendChild(sv('line', at));
+    });
+    var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    svg.appendChild(sv('circle', { cx: mx, cy: my, r: 13, fill: '#fff', stroke: '#c5ccd3' }));
+    svg.appendChild(sv('text', { x: mx, y: my + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700 }, e[2]));
+  });
+  D.forEach(function (d, i) {
+    var g = sv('g', { class: 'node' });
+    var special = (i === START || i === ZIEL);
+    g.appendChild(sv('rect', { x: d.x - 50, y: d.y - 17, width: 100, height: 34, rx: 8, fill: o.fill(i),
+      stroke: special ? '#1f2933' : '#5f6b76', 'stroke-width': special ? 3 : 2 }));
+    g.appendChild(sv('text', { x: d.x, y: d.y + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600 }, d.n));
+    var b = o.badge(i);
+    if (b) {
+      g.appendChild(sv('rect', { x: d.x + 30, y: d.y - 32, width: 30, height: 20, rx: 5,
+        fill: b.hl ? '#ffd54f' : '#eef1f4', stroke: '#9aa5b1' }));
+      g.appendChild(sv('text', { x: d.x + 45, y: d.y - 17, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700 }, b.text));
+    }
+    g.addEventListener('click', function () { o.click(i); });
+    svg.appendChild(g);
+  });
+}
+
+/* ----- Teil A: gieriges Navi und eigene Route ----- */
+var aS;
+function aReset() {
+  aS = { route: [START], naive: null, msg: null };
+  aShow('info', 'Klicke von der Schule aus Ort für Ort deine Route an. Ein Klick auf den letzten Ort nimmt ihn zurück.');
+  aRender();
+}
+function aShow(cls, text) { aS.msg = { cls: cls, text: text }; setMsg('aMsg', cls, text); }
+function aTime(p) { var t = 0; for (var k = 1; k < p.length; k++) t += dEdgeW(p[k - 1], p[k]); return t; }
+function aNames(p) { return p.map(function (k) { return D[k].n; }).join(' → '); }
+function aClick(i) {
+  var r = aS.route, last = r[r.length - 1];
+  if (i === last && r.length > 1) { r.pop(); aShow('info', D[i].n + ' zurückgenommen.'); aRender(); fStore(); return; }
+  if (last === ZIEL) { aShow('ok', 'Du bist schon am Zoo. Für eine neue Route: „Neu starten“.'); return; }
+  if (r.indexOf(i) >= 0) { aShow('bad', 'In ' + D[i].n + ' warst du schon.'); return; }
+  if (dEdgeW(last, i) === null) { aShow('bad', 'Von ' + D[last].n + ' gibt es keine direkte Straße nach ' + D[i].n + '.'); return; }
+  r.push(i);
+  if (i === ZIEL) aShow('ok', 'Angekommen! Deine Route: ' + aNames(r) + ' = ' + aTime(r) + ' min.');
+  else aShow('info', 'Weiter von ' + D[i].n + ' aus.');
+  aRender();
+  fStore();
+}
+function aRender() {
+  var own = {}, nav = {};
+  for (var k = 1; k < aS.route.length; k++) own[eKey(aS.route[k - 1], aS.route[k])] = true;
+  if (aS.naive) for (var q = 1; q < aS.naive.length; q++) nav[eKey(aS.naive[q - 1], aS.naive[q])] = true;
+  drawMap(document.getElementById('aGraph'), {
+    edge: function (e) {
+      var key = eKey(e[0], e[1]), s = [{ col: '#8a96a3', w: 2 }];
+      if (nav[key]) s.push({ col: '#c62828', w: 10 });
+      if (own[key]) s.push({ col: '#2f6fab', w: 5 });
+      return s;
+    },
+    fill: function (i) { return aS.route.indexOf(i) >= 0 ? '#dbe9f6' : '#fff'; },
+    badge: function () { return null; },
+    click: aClick
+  });
+  var side = document.getElementById('aSide');
+  side.innerHTML = '';
+  side.appendChild(el('h4', null, 'Deine Route (blau)'));
+  side.appendChild(el('div', { class: 'order' }, aNames(aS.route)
+    + (aS.route.length > 1 ? '  =  ' + aTime(aS.route) + ' min' + (aS.route[aS.route.length - 1] === ZIEL ? '' : ' bis hier') : '')));
+  side.appendChild(el('h4', { style: 'margin-top:10px' }, 'Gieriges Navi (rot)'));
+  side.appendChild(el('div', { class: 'order' }, aS.naive ? aNames(aS.naive) + '  =  ' + aTime(aS.naive) + ' min' : 'noch nicht gefahren'));
+}
+document.getElementById('aReset').addEventListener('click', function () { aReset(); fStore(); });
+document.getElementById('naiveBtn').addEventListener('click', function () {
+  var cur = START, seen = {}, path = [START];
+  seen[START] = true;
+  while (cur !== ZIEL) {
+    var best = null;
+    dNeighbors(cur).forEach(function (nb) { if (!seen[nb.j] && (!best || nb.w < best.w)) best = nb; });
+    if (!best) break;
+    cur = best.j; seen[cur] = true; path.push(cur);
+  }
+  aS.naive = path;
+  aShow('bad', 'Gieriges Navi: ' + aNames(path) + '  =  ' + aTime(path) + ' min (rote Kanten).');
+  aRender();
+  fStore();
+});
+
+/* ----- Teil B: Dijkstra ----- */
+var dS;
+function dReset() {
+  dS = {
+    dist: D.map(function () { return Infinity; }),
+    prev: D.map(function () { return -1; }),
+    done: D.map(function () { return false; }),
+    changed: [],
+    log: [],
+    msg: null
+  };
+  dS.dist[START] = 0;
+  dShow('info', 'Start: Die Schule hat die Fahrzeit 0. Welcher Ort wird als Erstes fertig?');
+  dRender();
+}
+function dShow(cls, text) { dS.msg = { cls: cls, text: text }; setMsg('dMsg', cls, text); }
+function dMinOpen() {
+  var m = Infinity;
+  D.forEach(function (_, i) { if (!dS.done[i] && dS.dist[i] < m) m = dS.dist[i]; });
+  return m;
+}
+function dClick(i) {
+  if (dS.done[i]) { dShow('bad', D[i].n + ' ist schon fertig.'); return; }
+  var m = dMinOpen();
+  if (m === Infinity) { dShow('ok', 'Alle Orte sind fertig.'); return; }
+  if (dS.dist[i] === Infinity) {
+    dShow('bad', 'Für ' + D[i].n + ' kennst du noch gar keine Fahrzeit (∞). Wähle einen anderen Ort.');
+    return;
+  }
+  if (dS.dist[i] > m) {
+    dShow('bad', 'Halt: Ein anderer Ort, der noch nicht fertig ist, hat eine kleinere vorläufige Fahrzeit als '
+      + D[i].n + ' (' + dS.dist[i] + ' min). Dijkstra nimmt immer den kleinsten.');
+    return;
+  }
+  dS.done[i] = true;
+  dS.changed = [];
+  var parts = [];
+  dNeighbors(i).forEach(function (nb) {
+    if (dS.done[nb.j]) return;
+    var nd = dS.dist[i] + nb.w;
+    if (nd < dS.dist[nb.j]) {
+      var old = dS.dist[nb.j] === Infinity ? '∞' : dS.dist[nb.j];
+      parts.push(D[nb.j].n + ': ' + old + ' → ' + nd);
+      dS.dist[nb.j] = nd;
+      dS.prev[nb.j] = i;
+      dS.changed.push(nb.j);
+    } else {
+      parts.push(D[nb.j].n + ': bleibt ' + dS.dist[nb.j] + ' (über ' + D[i].n + ' wären es ' + nd + ')');
+    }
+  });
+  dS.log.push(D[i].n + ' fertig (' + dS.dist[i] + ' min). ' + (parts.length ? 'Nachbarn: ' + parts.join('; ') + '.' : 'Keine offenen Nachbarn.'));
+  if (dS.done.every(function (x) { return x; })) {
+    dShow('ok', 'Fertig! Kürzester Weg zum Zoo: ' + aNames(dPath(ZIEL)) + ' (' + dS.dist[ZIEL]
+      + ' min). Die dicken Kanten zeigen die kürzesten Wege zu allen Orten.');
+  } else {
+    dShow('ok', 'Richtig: ' + D[i].n + ' ist fertig. Gelb: Diese Einträge haben sich gerade geändert. Welcher Ort ist als Nächstes dran?');
+  }
+  dRender();
+  fStore();
+}
+function dPath(t) {
+  var p = [];
+  while (t !== -1) { p.unshift(t); t = dS.prev[t]; }
+  return p;
+}
+function dRender() {
+  var allDone = dS.done.every(function (x) { return x; });
+  var pathEdges = {};
+  if (allDone) {
+    var p = dPath(ZIEL);
+    for (var k = 1; k < p.length; k++) pathEdges[eKey(p[k - 1], p[k])] = true;
+  }
+  drawMap(document.getElementById('dGraph'), {
+    edge: function (e) {
+      var tree = (dS.prev[e[1]] === e[0] && dS.done[e[1]]) || (dS.prev[e[0]] === e[1] && dS.done[e[0]]);
+      if (pathEdges[eKey(e[0], e[1])]) return [{ col: '#f28e2b', w: 7 }];
+      if (tree) return [{ col: '#2e7d32', w: 5 }];
+      return [{ col: '#8a96a3', w: 2 }];
+    },
+    fill: function (i) { return dS.done[i] ? '#c8e6c9' : (dS.dist[i] < Infinity ? '#fff8e1' : '#fff'); },
+    badge: function (i) {
+      return { text: dS.dist[i] === Infinity ? '∞' : String(dS.dist[i]), hl: dS.changed.indexOf(i) >= 0 };
+    },
+    click: dClick
+  });
+
+  var side = document.getElementById('dSide');
+  side.innerHTML = '';
+  side.appendChild(el('h4', null, 'Tabelle'));
+  var tb = el('table', { class: 'dtab' });
+  var hr = el('tr');
+  ['Ort', 'Fahrzeit', 'Vorgänger', 'fertig'].forEach(function (h) { hr.appendChild(el('th', null, h)); });
+  tb.appendChild(hr);
+  D.forEach(function (d, i) {
+    var tr = el('tr');
+    if (dS.done[i]) tr.classList.add('done');
+    if (dS.changed.indexOf(i) >= 0) tr.classList.add('changed');
+    tr.style.cursor = 'pointer';
+    tr.appendChild(el('td', null, d.n));
+    tr.appendChild(el('td', { class: 'dist' }, dS.dist[i] === Infinity ? '∞' : String(dS.dist[i])));
+    tr.appendChild(el('td', null, dS.prev[i] >= 0 ? D[dS.prev[i]].n : '–'));
+    tr.appendChild(el('td', null, dS.done[i] ? '✓' : ''));
+    tr.addEventListener('click', function () { dClick(i); });
+    tb.appendChild(tr);
+  });
+  side.appendChild(tb);
+  side.appendChild(el('p', { class: 'order' }, 'Grün: fertig · Hellgelb: Fahrzeit bekannt, aber noch nicht fertig · Zahl am Ort: vorläufige Fahrzeit'));
+
+  var log = document.getElementById('dLog');
+  log.innerHTML = '';
+  dS.log.forEach(function (t) { log.appendChild(el('li', null, t)); });
+}
+document.getElementById('dReset').addEventListener('click', function () { dReset(); fStore(); });
+document.getElementById('dHint').addEventListener('click', function () {
+  var m = dMinOpen();
+  if (m === Infinity) { dShow('ok', 'Alle Orte sind schon fertig.'); return; }
+  var cands = D.map(function (d, i) { return i; }).filter(function (i) { return !dS.done[i] && dS.dist[i] === m; });
+  dShow('info', 'Schau in die Tabelle: Welcher Ort ohne ✓ hat die kleinste Fahrzeit? '
+    + (cands.length > 1 ? 'Es gibt ' + cands.length + ' Orte mit ' + m + ' min, du darfst einen davon wählen.' : 'Es ist ein Ort mit ' + m + ' min.'));
+});
+
+function navGet() {
+  return {
+    a: aS,
+    d: { dist: dS.dist.map(function (x) { return x === Infinity ? null : x; }), prev: dS.prev, done: dS.done,
+         changed: dS.changed, log: dS.log, msg: dS.msg }
+  };
+}
+function navSet(s) {
+  if (!s) return;
+  if (s.a) {
+    aS = { route: s.a.route || [START], naive: s.a.naive || null, msg: s.a.msg || null };
+    if (aS.msg) setMsg('aMsg', aS.msg.cls, aS.msg.text);
+    aRender();
+  }
+  if (s.d) {
+    dS = { dist: s.d.dist.map(function (x) { return x === null ? Infinity : x; }), prev: s.d.prev, done: s.d.done,
+           changed: s.d.changed || [], log: s.d.log || [], msg: s.d.msg || null };
+    if (dS.msg) setMsg('dMsg', dS.msg.cls, dS.msg.text);
+    dRender();
+  }
+}
+aReset();
+dReset();
+
+
+/* ---------------- Reiter 5: Fazit, Speichern ---------------- */
+var F_ROWS = ['Wechselgeld in Euro', 'Wechselgeld im Taler-Land', 'Klausurplan', 'Gieriges Navi', 'Dijkstra'];
+var F_COLS = ['Gierige Wahl in jedem Schritt', 'Immer optimal?', 'Begründung oder Gegenbeispiel'];
+var F_KEY = 'greedy-antworten-v3';
+var F_READY = false; // erst nach dem Laden speichern
+(function () {
+  // Fazit-Tabelle: Spalte „Immer optimal?“ zum Ankreuzen
+  var tab = document.getElementById('fazitTab');
+  F_ROWS.forEach(function (r, i) {
+    var tr = el('tr');
+    tr.appendChild(el('td', null, r));
+    F_COLS.forEach(function (_, j) {
+      var td = el('td');
+      if (j === 1) {
+        td.className = 'wahl';
+        ['ja', 'nein'].forEach(function (v) {
+          var lab = el('label');
+          lab.appendChild(el('input', { type: 'radio', class: 'fzr', name: 'f-r' + i + 'c1', value: v }));
+          lab.appendChild(document.createTextNode(' ' + v));
+          td.appendChild(lab);
+        });
+      } else {
+        td.appendChild(el('textarea', { class: 'fz', 'data-key': 'f-r' + i + 'c' + j }));
+      }
+      tr.appendChild(td);
+    });
+    tab.appendChild(tr);
+  });
+
+  // Antwortfeld unter jeder Aufgabe der Reiter 1 bis 4 (außer data-noanswer):
+  // nach Aufgabe und Material, vor Tipp, Lösung, nächster Aufgabe oder Überschrift
+  document.querySelectorAll('section.tab').forEach(function (sec) {
+    if (sec.id === 't5') return;
+    var n = 0;
+    sec.querySelectorAll('.task').forEach(function (task) {
+      n++;
+      if (task.hasAttribute('data-noanswer')) return;
+      var sib = task.nextElementSibling;
+      while (sib && sib.tagName !== 'DETAILS' && sib.tagName !== 'H3' && !sib.classList.contains('task')
+             && !sib.classList.contains('weiter') && !sib.classList.contains('faustregel')) {
+        sib = sib.nextElementSibling;
+      }
+      var ta = el('textarea', { class: 'antwort fz', 'data-key': sec.id + '-a' + n, placeholder: 'Deine Antwort …' });
+      if (sib) task.parentNode.insertBefore(ta, sib); else task.parentNode.appendChild(ta);
+    });
+  });
+
+  // Gespeicherten Stand laden: aus der Datei (falls die Seite gespeichert wurde) oder aus dem Browser.
+  // Der jüngere Stand gewinnt.
+  var fromFile = {}, fromBrowser = {};
+  try { fromFile = JSON.parse(document.getElementById('savedAnswers').textContent || '{}'); } catch (e) { fromFile = {}; }
+  try { fromBrowser = JSON.parse(localStorage.getItem(F_KEY) || '{}'); } catch (e) { fromBrowser = {}; }
+  var use = (fromFile.t || 0) >= (fromBrowser.t || 0) ? fromFile : fromBrowser;
+  var vals = use.v || {};
+  document.querySelectorAll('.fz').forEach(function (f) {
+    if (vals[f.dataset.key]) f.value = vals[f.dataset.key];
+    f.addEventListener('input', fStore);
+  });
+  document.querySelectorAll('.fzr').forEach(function (r) {
+    r.checked = vals[r.name] === r.value;
+    r.addEventListener('change', fStore);
+  });
+  var s = use.s || {};
+  try {
+    euroGame.set(s.euro);
+    talerGame.set(s.taler);
+    kSet(s.k);
+    navSet(s.nav);
+  } catch (e) { /* alter oder beschädigter Stand: dann eben frisch */ }
+  F_READY = true;
+})();
+function fData() {
+  var d = {};
+  document.querySelectorAll('.fz').forEach(function (f) { d[f.dataset.key] = f.value; });
+  document.querySelectorAll('.fzr:checked').forEach(function (r) { d[r.name] = r.value; });
+  return d;
+}
+function fState() {
+  return { euro: euroGame.get(), taler: talerGame.get(), k: kGet(), nav: navGet() };
+}
+function fAll() { return { t: Date.now(), v: fData(), s: fState() }; }
+function fStore() {
+  if (!F_READY) return;
+  try { localStorage.setItem(F_KEY, JSON.stringify(fAll())); } catch (e) { /* z. B. privater Modus */ }
+}
+function escH(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+}
+var F_A2 = 'Was ist die Greedy-Strategie?';
+var F_A3 = 'Warum setzt man Greedy-Algorithmen ein, obwohl sie nicht immer das beste Ergebnis liefern? Vorteil und Nachteil:';
+function fHtml() {
+  var d = fData();
+  var h = '<h2>Fazit: Greedy-Strategie</h2>';
+  h += '<table border="1" cellpadding="6" style="border-collapse:collapse"><tr><th>Problem</th>';
+  F_COLS.forEach(function (c) { h += '<th>' + escH(c) + '</th>'; });
+  h += '</tr>';
+  F_ROWS.forEach(function (r, i) {
+    h += '<tr><td><b>' + escH(r) + '</b></td>';
+    F_COLS.forEach(function (_, j) { h += '<td>' + escH(d['f-r' + i + 'c' + j] || '') + '</td>'; });
+    h += '</tr>';
+  });
+  h += '</table>';
+  h += '<p><b>' + escH(F_A2) + '</b><br>' + escH(d['f-a2'] || '') + '</p>';
+  h += '<p><b>' + escH(F_A3) + '</b><br>' + escH(d['f-a3'] || '') + '</p>';
+  return h;
+}
+function fText() {
+  var d = fData();
+  var t = 'Fazit: Greedy-Strategie\n';
+  F_ROWS.forEach(function (r, i) {
+    t += '\n' + r + '\n';
+    F_COLS.forEach(function (c, j) { t += '  ' + c + ': ' + (d['f-r' + i + 'c' + j] || '') + '\n'; });
+  });
+  t += '\n' + F_A2 + '\n' + (d['f-a2'] || '') + '\n';
+  t += '\n' + F_A3 + '\n' + (d['f-a3'] || '') + '\n';
+  return t;
+}
+document.getElementById('fCopy').addEventListener('click', function () {
+  var html = fHtml(), text = fText();
+  function fallback() {
+    var box = el('div');
+    box.innerHTML = html;
+    box.style.position = 'fixed'; box.style.left = '-9999px';
+    document.body.appendChild(box);
+    var range = document.createRange();
+    range.selectNodeContents(box);
+    var sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    sel.removeAllRanges();
+    document.body.removeChild(box);
+    setMsg('fMsg', ok ? 'ok' : 'bad', ok ? 'Kopiert. Zum Einfügen Strg + V drücken, z. B. in OneNote.'
+      : 'Kopieren hat nicht geklappt. Nimm „Ganze Seite mit Antworten speichern“.');
+  }
+  if (navigator.clipboard && window.ClipboardItem) {
+    navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([html], { type: 'text/html' }),
+      'text/plain': new Blob([text], { type: 'text/plain' })
+    })]).then(function () {
+      setMsg('fMsg', 'ok', 'Kopiert. Zum Einfügen Strg + V drücken, z. B. in OneNote.');
+    }, fallback);
+  } else {
+    fallback();
+  }
+});
+document.getElementById('fSave').addEventListener('click', function () {
+  // Die unveränderte Seite nehmen und den aktuellen Stand in den Datenblock im Kopf schreiben
+  var json = JSON.stringify(fAll()).replace(/</g, '\\u003c');
+  var doc = PRISTINE.replace(/(<script type="application\/json" id="savedAnswers">)[\s\S]*?(<\/script>)/,
+    function (_, a, b) { return a + json + b; });
+  var name = 'Greedy-Strategie_mit-Antworten.html';
+  var blob = new Blob([doc], { type: 'text/html' });
+  var a = el('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setMsg('fMsg', 'ok', 'Die Datei „' + name + '“ wird heruntergeladen (Ordner „Downloads“). '
+    + 'Öffne sie später einfach wieder, dann ist alles wieder da.');
+});
+document.getElementById('fClear').addEventListener('click', function () {
+  if (!confirm('Wirklich ALLE Antworten auf allen Reitern löschen?')) return;
+  document.querySelectorAll('.fz').forEach(function (f) { f.value = ''; });
+  document.querySelectorAll('.fzr').forEach(function (r) { r.checked = false; });
+  fStore();
+  setMsg('fMsg', 'info', 'Alle Antworten gelöscht. Was du angeklickt hast, setzt du in den Reitern mit „Neu starten“ zurück.');
+});
+</script>
+</body>
+</html>
